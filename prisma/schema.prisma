@@ -1,0 +1,90 @@
+// Prisma schema for Educational AI Platform
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id            String      @id @default(uuid())
+  name          String
+  email         String?     @unique
+  grade         String
+  school        String
+  learningLevel String      // e.g., "visual", "kinesthetic", "auditory"
+  preferredTone String?     // e.g., "casual", "formal", "encouraging"
+  password      String?     // hashed password for authentication
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  lessonLogs    LessonLog[]
+
+  @@map("students")
+}
+
+model Teacher {
+  id         String      @id @default(uuid())
+  name       String
+  email      String?     @unique
+  subject    String      // e.g., "Mathematics", "Physics"
+  style      String      // e.g., "Socratic", "Direct", "Encouraging"
+  tone       String?     // e.g., "friendly", "professional", "enthusiastic"
+  language   String?     // e.g., "English", "isiZulu"
+  password   String?     // hashed password for authentication
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  lessonLogs LessonLog[]
+
+  @@map("teachers")
+}
+
+model LessonLog {
+  id          String   @id @default(uuid())
+  studentId   String
+  teacherId   String
+  topic       String
+  content     String   @db.Text
+  prompt      String?  @db.Text
+  llmModel    String?
+  duration    Int?     // milliseconds
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([teacherId])
+  @@index([createdAt])
+  @@map("lesson_logs")
+}
+
+model Assessment {
+  id          String   @id @default(uuid())
+  studentId   String
+  content     String   @db.Text
+  rubric      String?  @db.Text
+  score       Float?
+  feedback    String?  @db.Text
+  gradeLevel  String
+  createdAt   DateTime @default(now())
+
+  @@index([studentId])
+  @@map("assessments")
+}
+
+model Persona {
+  id          String   @id @default(uuid())
+  name        String
+  type        String   // "teacher" or "character"
+  description String   @db.Text
+  traits      Json     // personality traits, teaching style, etc.
+  examples    Json?    // sample prompts/responses
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("personas")
+}
